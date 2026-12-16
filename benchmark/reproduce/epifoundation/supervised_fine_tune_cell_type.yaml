@@ -1,0 +1,22 @@
+# EpiFoundation SFT: embeddings from extract.py + linear probe, run with benchmark/reproduce/scbasset/supervised_fine_tune_cell_type.py --config <this>
+eval_data_root: "${EVAL_DATA_ROOT}/eval_data/"
+output_path: "${OUTPUT_ROOT}/epifoundation/sft/plot_metrics.csv"
+model: epifoundation
+model_label: EpiFoundation
+expected_num_features: 2348854
+seed: 42
+# linear probe, same settings as UniCell / EpiAgent (unicell_mae_eval.yaml)
+num_epochs: 100
+batch_size: 256
+classifier_head_lr: 1.0e-3
+weight_decay: 0.0
+log_steps: 10
+
+datasets:
+  - name: hdma
+    input_path: "${DATA_ROOT}/HDMA/processed/inhouse_encode4/HDMA-cell_by_cCRE.h5ad"
+    embedding_path: "${OUTPUT_ROOT}/epifoundation/HDMA/embeddings.npz"
+    label_key: cell_type_L2   # relabel the existing split (manifest cell_type = cell_type_L1)
+  - name: mbdrc
+    input_path: "${DATA_ROOT}/mBDRC/processed/inhouse_encode4/mBDRC-cell_by_cCRE.h5ad"
+    embedding_path: "${OUTPUT_ROOT}/epifoundation/mBDRC/embeddings.npz"

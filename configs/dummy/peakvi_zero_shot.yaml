@@ -1,0 +1,28 @@
+# Smoke test (tier 1): PeakVI zero-shot integration (scIB), CPU, 2 epochs. Same keys as peakvi/zero_shot_eval_rcp.yaml.
+output_path: ${SMOKE_OUT}/peakvi/zero_shot/plot_metrics.csv
+expected_num_features: 2000
+seed: 42
+top_n_peaks: 0
+n_latent: 10
+n_hidden: 32
+n_layers_encoder: 2
+n_layers_decoder: 2
+dropout_rate: 0.1
+max_epochs: 2
+batch_size: 64
+inference_batch_size: 256
+learning_rate: 1.0e-4
+accelerator: cpu
+devices: 1
+train_size: 0.9
+early_stopping: false
+early_stopping_patience: 20
+datasets:
+  - name: hdma
+    input_path: ${DUMMY_ROOT}/datasets/hdma.h5ad
+    label_key: cell_type_L2
+    batch_key: "Batch (HSC)"
+  - name: mbdrc
+    input_path: ${DUMMY_ROOT}/datasets/mbdrc.h5ad
+    label_key: cell_type
+    batch_key: "Batch (HSC)"

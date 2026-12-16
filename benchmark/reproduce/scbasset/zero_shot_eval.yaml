@@ -1,0 +1,70 @@
+seed: 42
+output_path: ${OUTPUT_ROOT}/scbasset/srs
+genome_dir: ${GENOME_DIR}
+# zero_shot_evaluation.py: embeddings default to <output_path>/<name>/embeddings.npz (override per dataset with embedding_path)
+metrics_path: ${OUTPUT_ROOT}/scbasset/srs/zero_shot/plot_metrics.csv
+model: scbasset
+model_label: scBasset
+var_reference_path: ${DATA_ROOT}/mBDRC/processed/inhouse_encode4/mBDRC-cell_by_cCRE.h5ad
+
+max_epochs: 1000
+n_bottle_neck_layer: 32
+batch_size: 128
+inference_batch_size: 256
+n_workers: 8
+accelerator: auto
+devices: auto
+
+early_stopping: true
+early_stopping_monitor: 'auroc_train'
+early_stopping_min_delta: 1.0e-6
+early_stopping_patience: 50
+
+
+datasets:
+  - name: pbmc10k
+    input_path: "${DATA_ROOT}/pbmc10k_multiome/pbmc10k_atac_encode4.h5ad"
+    label_key: "cell_type"
+    batch_key: null
+    max_resolution: 20.0
+    resolution_steps: 128
+    min_cell_frac: 0.05
+  - name: buenrostro2018
+    input_path: "${DATA_ROOT}/epiagent/pretrain_corpus_encode4/test/Buenrostro2018-bone_marrow_tissue-cell_by_cCRE_encode4.h5ad"
+    label_key: "cell_type"
+    batch_key: "Batch (HSC)"
+    max_resolution: 20.0
+    resolution_steps: 128
+    min_cell_frac: 0.05
+  - name: kanemaru2023
+    input_path: "${DATA_ROOT}/epiagent/pretrain_corpus_encode4/test/Kanemaru2023-cardiac_tissue-cell_by_cCRE_encode4.h5ad"
+    label_key: cell_type
+    batch_key: "Batch (HSC)"
+    max_resolution: 20.0
+    resolution_steps: 128
+    min_cell_frac: 0.05
+  - name: li2023b
+    input_path: "${DATA_ROOT}/epiagent/pretrain_corpus_encode4/test/Li2023b-brain_tissue-cell_by_cCRE_encode4.h5ad"
+    label_key: cell_type
+    batch_key: "Batch (HSC)"
+    max_resolution: 20.0
+    resolution_steps: 128
+    min_cell_frac: 0.05
+  - name: hdma
+    input_path: "${DATA_ROOT}/HDMA/processed/inhouse_encode4/HDMA-cell_by_cCRE.h5ad"
+    label_key: cell_type_L2   # new eval suite: "<organ> <type>", scored per organ (old cell_type = cell_type_L1)
+    batch_key: "Batch (HSC)"
+    max_resolution: 20.0
+    resolution_steps: 128
+    min_cell_frac: 0.05
+    # full epoch budget (Dec 14 retrain): with patience 50 the Nov 10 run stopped at epoch 132 after one loss spike.
+    # Note: with early stopping off, scvi skips validation, so only training metrics are logged.
+    batch_size: 64
+    early_stopping: false
+  - name: mbdrc
+    input_path: "${DATA_ROOT}/mBDRC/processed/inhouse_encode4/mBDRC-cell_by_cCRE.h5ad"
+    label_key: cell_type
+    batch_key: "Batch (HSC)"
+    max_resolution: 20.0
+    resolution_steps: 128
+    min_cell_frac: 0.05

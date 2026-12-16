@@ -1,0 +1,44 @@
+# Smoke test (tier 1): scBasset on dummy data, CPU, 2 epochs. Same keys as benchmark/reproduce/scbasset/zero_shot_eval.yaml.
+# ${DUMMY_ROOT} = dummy_data/ (make_dummy_data.py), ${SMOKE_OUT} = smoke-test output folder (set by smoke_test.sh).
+seed: 42
+output_path: ${SMOKE_OUT}/scbasset
+genome_dir: ${DUMMY_ROOT}/genomes
+install_genome: false
+metrics_path: ${SMOKE_OUT}/scbasset/zero_shot/plot_metrics.csv
+model: scbasset
+model_label: scBasset
+var_reference_path: ${DUMMY_ROOT}/datasets/mbdrc.h5ad
+expected_num_features: 2000
+
+max_epochs: 2
+n_bottle_neck_layer: 32
+batch_size: 128
+inference_batch_size: 256
+n_workers: 0
+accelerator: cpu
+devices: 1
+early_stopping: false
+
+datasets:
+  - name: pbmc10k
+    input_path: ${DUMMY_ROOT}/datasets/pbmc10k_atac.h5ad
+    label_key: cell_type
+    batch_key: null
+    min_cell_frac: 0.05
+  - name: buenrostro2018
+    input_path: ${DUMMY_ROOT}/datasets/buenrostro.h5ad
+    label_key: cell_type
+    batch_key: "Batch (HSC)"
+    min_cell_frac: 0.05
+  - name: hdma
+    input_path: ${DUMMY_ROOT}/datasets/hdma.h5ad
+    label_key: cell_type_L2
+    batch_key: "Batch (HSC)"
+    min_cell_frac: 0.05
+    batch_size: 64          # as the real HDMA entry: dataset-level overrides
+    early_stopping: false
+  - name: mbdrc
+    input_path: ${DUMMY_ROOT}/datasets/mbdrc.h5ad
+    label_key: cell_type
+    batch_key: "Batch (HSC)"
+    min_cell_frac: 0.05

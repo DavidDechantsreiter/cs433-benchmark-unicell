@@ -1,0 +1,27 @@
+# Smoke test (tier 1): PeakVI on the scBasset regions/cells + denoising for Fig. 4b/4c. Same keys as peakvi/train.yaml.
+seed: 42
+output_path: ${SMOKE_OUT}/peakvi/srs
+expected_num_features: 2000
+inference_batch_size: 256
+n_hidden: null
+n_latent: null
+n_layers_encoder: null
+n_layers_decoder: null
+dropout_rate: null
+max_epochs: 2
+batch_size: null
+lr: null
+train_size: null
+early_stopping: false
+early_stopping_patience: null
+n_epochs_kl_warmup: null
+accelerator: cpu
+devices: 1
+n_workers: 0
+datasets:
+  - name: pbmc10k
+    input_path: ${DUMMY_ROOT}/datasets/pbmc10k_atac.h5ad
+    scbasset_dir: ${SMOKE_OUT}/scbasset/pbmc10k
+    batch_key: null
+    denoise_peaks_from: ${SMOKE_OUT}/fig4/b/pbmc10k/ground_truth.npz
+    denoise_all_regions: true

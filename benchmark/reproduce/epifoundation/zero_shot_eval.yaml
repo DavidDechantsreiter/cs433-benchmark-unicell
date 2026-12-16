@@ -1,0 +1,21 @@
+# EpiFoundation zero-shot integration suite: scores the embeddings from extract.py with
+# benchmark/reproduce/scbasset/zero_shot_evaluation.py (scib metrics, same as the PCA / PeakVI / EpiAgent baselines).
+#   .venv-baselines/bin/python -m benchmark.reproduce.scbasset.zero_shot_evaluation --config benchmark/reproduce/epifoundation/zero_shot_eval.yaml
+seed: 42
+output_path: ${OUTPUT_ROOT}/epifoundation
+metrics_path: ${OUTPUT_ROOT}/epifoundation/zero_shot/plot_metrics.csv
+model: epifoundation
+model_label: EpiFoundation
+
+# labels / batches come from the inhouse_encode4 eval h5ads (same cells and order as the epifoundation_vocab inputs)
+datasets:
+  - name: hdma
+    input_path: "${DATA_ROOT}/HDMA/processed/inhouse_encode4/HDMA-cell_by_cCRE.h5ad"
+    embedding_path: ${OUTPUT_ROOT}/epifoundation/HDMA/embeddings.npz
+    label_key: cell_type_L2
+    batch_key: "Batch (HSC)"
+  - name: mbdrc
+    input_path: "${DATA_ROOT}/mBDRC/processed/inhouse_encode4/mBDRC-cell_by_cCRE.h5ad"
+    embedding_path: ${OUTPUT_ROOT}/epifoundation/mBDRC/embeddings.npz
+    label_key: cell_type
+    batch_key: "Batch (HSC)"

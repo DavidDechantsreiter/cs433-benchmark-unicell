@@ -1,0 +1,102 @@
+# CS-433 ML4Science: baseline benchmark and scBasset Fig. 4 reproduction for UniCell
+
+Code for the baselines and the denoising benchmark in the report: scBasset, PeakVI, EpiFoundation and kNN smoothing
+on single-cell ATAC data (ENCODE4 cCRE vocabulary). It covers zero-shot integration (scIB), cell-type annotation
+(linear probe) and the scBasset paper's Fig. 4 denoising analyses (4a clustering of denoised profiles, 4b agreement
+with RNA, 4c cell-type structure versus RNA agreement). UniCell, the lab's scATAC foundation model, is the method
+being compared; its code and checkpoint are not part of this repository.
+
+## What can be run (three tiers)
+
+The data (RCP cluster), the lab's preprocessing and the UniCell checkpoint are not public, so the repository is
+organised by what a reader can actually execute:
+
+| tier | what | how |
+|---|---|---|
+| **1. runs on dummy data** | every pipeline step: scBasset training, zero-shot scIB, linear probe, PeakVI, scVI RNA, variable peaks, scBasset / PeakVI / kNN denoising, Fig. 4a/4b/4c metrics and plots, benchmark bar plots | `bash smoke_test.sh` (CPU, ~10 min) |
+| **2. real configs** | the exact configs and commands used for the report, with paths as variables | run order below; needs the data |
+| **3. documented only** | UniCell inference, the lab's ENCODE4 cCRE mapping, raw data on RCP | described below |
+
+Tier 1 shows that the code runs end to end (imports, configs, file formats, outputs). Its numbers are meaningless:
+the dummy data are random, models train for 2 epochs, and a random "UniCell" stand-in fills UniCell's place.
+
+## Quick start (tier 1)
+
+```bash
+bash envs/setup_env.sh                       # python 3.12 venv in .venv/, CPU torch (see envs/README.md)
+PYTHON=.venv/bin/python bash smoke_test.sh   # makes dummy_data/, writes smoke_out/
+```
+
+Expected output: one line per step with `OK`, `FAIL` or `SKIP`, then a summary, e.g. `29 OK, 0 FAIL`.
+EpiFoundation is `SKIP` (needs a GPU with flash-attn). Logs: `smoke_out/logs/<step>.log`. Figures:
+`smoke_out/fig4/{a,b,c}/`, `smoke_out/bars/`.
+
+The dummy data (`dummy/make_dummy_data.py`, seeded, ~5 s, 9 MB) have the real files' schema: binary CSR cells ×
+cCREs h5ads with `chr:start-end` cCRE names (or positional names plus a reference, as Buenrostro2018), HDMA-style
+`"<Organ> <type>"` L2 labels for all 12 organs, sample batches, a random hg38-named FASTA, a GENCODE-like GTF, a 10x
+RNA `.h5` and SFT split manifests.
+
+## Repository layout
+
+```
+benchmark/reproduce/scbasset/        scBasset: train + embeddings, zero-shot scIB, linear probe, bar plots
+benchmark/reproduce/scbasset/fig4/   Fig. 4: variable peaks, denoising (scBasset, kNN, scVI RNA, UniCell*), metrics, plots
+benchmark/reproduce/peakvi/          PeakVI: zero-shot scIB; training + denoising on the scBasset cells/regions (Fig. 4c)
+benchmark/reproduce/epifoundation/   EpiFoundation embedding extraction (GPU)
+benchmark/unicell_mae_atac/          shared code from the UniCell repository (H. Guo; see Attribution)
+configs/dummy/                       configs for the smoke test
+configs/paths.env.example            path variables for the real runs
+dummy/make_dummy_data.py             dummy inputs + the UniCell stand-in
+envs/                                environments (requirements, lock files, setup script)
+smoke_test.sh                        tier-1 test
+```
+`*` `denoise_unicell.py` needs the UniCell model code and checkpoint: included as documentation, not runnable here.
+
+## Real runs (tier 2): order and commands
+
+Set the paths first: `cp configs/paths.env.example configs/paths.env`, edit, then
+`set -a; source configs/paths.env; set +a`. `S=benchmark/reproduce/scbasset`, `F=$S/fig4`, `O=$OUTPUT_ROOT`.
+GPU steps (an A100 was used): scBasset and PeakVI training, scBasset / UniCell denoising, EpiFoundation.
+
+| report item | commands (in order) | main outputs |
+|---|---|---|
+| scBasset models (all datasets) | `python $S/zero_shot_extraction.py --config $S/zero_shot_eval.yaml` | `$O/scbasset/srs/<dataset>/`: `model/`, `embeddings.npz`, `regions.{npy,csv}`, training history |
+| zero-shot scIB, scBasset | `python $S/zero_shot_evaluation.py --config $S/zero_shot_eval.yaml` | `$O/scbasset/srs/zero_shot/{plot,unit}_metrics.csv` |
+| zero-shot scIB, PeakVI | `python benchmark/reproduce/peakvi/zero_shot_integration.py --config benchmark/reproduce/peakvi/zero_shot_eval_rcp.yaml` | `$O/peakvi/plot_metrics.csv` |
+| zero-shot scIB, EpiFoundation | `extract.py --config .../extract_embeddings.yaml` (epifoundation env), then `$S/zero_shot_evaluation.py --config benchmark/reproduce/epifoundation/zero_shot_eval.yaml` | embeddings, `plot_metrics.csv` |
+| cell-type annotation (linear probe) | `python $S/supervised_fine_tune_cell_type.py --config $S/supervised_fine_tune_cell_type.yaml` (EpiFoundation: its own yaml) | `$O/scbasset/sft/plot_metrics.csv` |
+| benchmark bar plots | `python $S/plot_bars.py --out-dir results/bars` | `zero_shot_scib_*.{pdf,png}`, `sft_cell_type.{pdf,png}` |
+| Fig. 4a | `$F/select_variable_peaks.py` → `$F/denoise_scbasset.py --peaks-from ground_truth.npz` → `$F/denoise_knn.py --ks 10 50 200` → (`denoise_unicell.py`, tier 3) → `$F/plot_fig4a.py --zscore` → `$F/cluster_quality.py` → `$F/plot_dendrogram_purity.py` | heatmaps, `cluster_quality_summary.csv`, `dendrogram_purity.pdf` |
+| Fig. 4b | `$F/prepare_fig4b.py` → `$F/denoise_rna_scvi.py` → `$F/denoise_scbasset.py` → `$F/denoise_knn.py --smooth ground-truth regions` → `$F/plot_fig4b.py` (raw RNA, and `--rna rna_scvi.npz`) | `fig4b*.pdf`, `*_summary.csv` |
+| Fig. 4c | `benchmark/reproduce/peakvi/train.py --config benchmark/reproduce/peakvi/train.yaml` → `$F/denoise_scbasset.py --regions regions.npy` → `$F/prepare_fig4c.py --knn-graph knn_graph.npz` → `$F/plot_fig4c.py` | `fig4c_metrics.csv` (+ bootstrap CIs, `_paired.csv`, `_asw_per_type.csv`, `_table.csv`), `fig4c.pdf` |
+
+`smoke_test.sh` runs every one of these steps (except EpiFoundation and UniCell) with the full argument lists; read it
+as the worked example of each command. Each script's docstring lists its inputs, outputs and the report's settings.
+
+Report settings worth knowing:
+- scBasset: scvi-tools 1.5.2 `SCBASSET`, bottleneck 32, regions open in ≥ 5% of cells, `batch_key` = sample,
+  early stopping on training AUROC (patience 50), except HDMA: batch 64, 1,000 epochs, no early stopping.
+- HDMA labels are the L2 annotation (`cell_type_L2`); scIB is computed within each organ and averaged.
+- kNN smoothing: Signac TF-IDF → SVD(50) → depth component dropped → cosine kNN; each cell = mean of itself and its
+  k − 1 neighbours. Main figures: k = 200 (4a), k = 50 and 200 (4b, 4c); k = 10 in the supplementary tables.
+- UniCell probabilities use the global calibration everywhere (4a, 4b, 4c).
+- Fig. 4c CIs: percentile bootstrap, 1,000 resamples of cells (genes for per-gene r).
+
+## Not runnable here (tier 3)
+
+- **UniCell inference** (`fig4/denoise_unicell.py`): needs the UniCell model code (`models/unicell_mae_atac/`) and the
+  pretrained checkpoint, both private to the lab. Its outputs (`unicell_denoised*.npz`: cells × cCREs probabilities,
+  global calibration = sigmoid(logits − cCRE offset − median cell constant)) were used as results. UniCell's scIB and
+  linear-probe numbers come from the lab's evaluation runs (`baseline_numbers/*_with_unicell.csv`).
+- **ENCODE4 mapping:** all datasets were mapped by the lab onto one vocabulary of 2,348,854 ENCODE4 cCREs (fragments
+  → cell × cCRE matrices). The configs read these h5ads; the mapping pipeline is not included.
+- **Data:** PBMC10k multiome (10x Genomics), Buenrostro 2018 (bone marrow), HDMA (human development multiome atlas),
+  mBDRC, all on the lab's RCP storage. Public sources: 10x Genomics datasets page; the original publications.
+
+## Attribution
+
+`benchmark/unicell_mae_atac/` (`evaluation_utils.py`, `config.py`, `supervised_fine_tune_cell_type.py`, `plot/`) is
+copied unchanged from the UniCell repository by Hang Guo, with his permission, so that imports resolve; its
+`baseline_numbers/` CSVs hold the benchmark numbers of all methods. `prepare_fig4b.py` contains three functions
+copied from his `zero_shot_a2r.py` (`promoter_weights`, `read_gene_table`, `read_rna_counts`). scBasset and PeakVI
+are the scvi-tools implementations; EpiFoundation is UCSC-VLAA/EpiFoundation.

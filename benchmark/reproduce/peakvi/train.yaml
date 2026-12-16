@@ -1,0 +1,35 @@
+seed: 42
+output_path: ${OUTPUT_ROOT}/peakvi/srs
+expected_num_features: 2348854
+inference_batch_size: 256
+
+# Model and training: scvi-tools PEAKVI defaults (paper setup). Leave null to keep the default; train.py prints
+# the effective values. Defaults in scvi-tools 1.5.2: n_hidden = int(sqrt(n_regions)), n_latent = int(sqrt(n_hidden)),
+# 2+2 layers, dropout 0.1; max_epochs 500, batch 128, lr 1e-4, train_size 0.9, early stopping, patience 50.
+n_hidden: null
+n_latent: null
+n_layers_encoder: null
+n_layers_decoder: null
+dropout_rate: null
+max_epochs: null
+batch_size: null
+lr: null
+train_size: null
+early_stopping: null
+early_stopping_patience: null
+n_epochs_kl_warmup: null
+accelerator: auto
+devices: auto
+n_workers: null
+
+# scbasset_dir: regions.npy + embeddings.npz (obs_names) of the scBasset run -> identical regions and cells.
+# denoise_peaks_from: optional .npz whose var_names are the regions to denoise (writes peakvi_denoised.npz).
+# denoise_all_regions: true -> also denoise all training regions (writes peakvi_denoised_all.npz, Fig. 4c left).
+# Re-run only the denoising from the saved model: train.py --config train.yaml --denoise-only
+datasets:
+  - name: pbmc10k
+    input_path: "${DATA_ROOT}/pbmc10k_multiome/pbmc10k_atac_encode4.h5ad"
+    scbasset_dir: ${OUTPUT_ROOT}/scbasset/srs/pbmc10k
+    batch_key: null
+    denoise_peaks_from: ${OUTPUT_ROOT}/fig4/b/pbmc10k/ground_truth.npz
+    denoise_all_regions: true

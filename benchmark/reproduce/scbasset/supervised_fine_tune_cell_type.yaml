@@ -1,0 +1,30 @@
+eval_data_root: "${EVAL_DATA_ROOT}/eval_data/"
+output_path: "${OUTPUT_ROOT}/scbasset/sft/plot_metrics.csv"
+model: scbasset
+model_label: scBasset
+expected_num_features: 2348854
+seed: 42
+# linear probe, same settings as UniCell / EpiAgent (unicell_mae_eval.yaml)
+num_epochs: 100
+batch_size: 256
+classifier_head_lr: 1.0e-3
+weight_decay: 0.0
+log_steps: 10
+
+datasets:
+  # - name: buenrostro
+  #   input_path: "${DATA_ROOT}/epiagent/pretrain_corpus_encode4/test/Buenrostro2018-bone_marrow_tissue-cell_by_cCRE_encode4.h5ad"
+  #   embedding_path: "${OUTPUT_ROOT}/scbasset/srs/buenrostro2018/embeddings.npz"
+  # - name: kanemaru
+  #   input_path: "${DATA_ROOT}/epiagent/pretrain_corpus_encode4/test/Kanemaru2023-cardiac_tissue-cell_by_cCRE_encode4.h5ad"
+  #   embedding_path: "${OUTPUT_ROOT}/scbasset/srs/kanemaru2023/embeddings.npz"
+  # - name: li2023b
+  #   input_path: "${DATA_ROOT}/epiagent/pretrain_corpus_encode4/test/Li2023b-brain_tissue-cell_by_cCRE_encode4.h5ad"
+  #   embedding_path: "${OUTPUT_ROOT}/scbasset/srs/li2023b/embeddings.npz"
+  - name: hdma
+    input_path: "${DATA_ROOT}/HDMA/processed/inhouse_encode4/HDMA-cell_by_cCRE.h5ad"
+    embedding_path: "${OUTPUT_ROOT}/scbasset/srs/hdma/embeddings.npz"
+    label_key: cell_type_L2   # relabel the existing split (manifest cell_type = cell_type_L1)
+  - name: mbdrc
+    input_path: "${DATA_ROOT}/mBDRC/processed/inhouse_encode4/mBDRC-cell_by_cCRE.h5ad"
+    embedding_path: "${OUTPUT_ROOT}/scbasset/srs/mbdrc/embeddings.npz"

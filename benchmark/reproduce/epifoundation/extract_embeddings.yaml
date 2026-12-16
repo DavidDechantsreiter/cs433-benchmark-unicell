@@ -1,0 +1,30 @@
+# EpiFoundation zero-shot embedding extraction (RCP)
+repo_dir: ${MODEL_DIR}/epifoundation/EpiFoundation           # git clone https://github.com/UCSC-VLAA/EpiFoundation
+peaks_bed: ${EVAL_DATA_ROOT}/epifoundation/epifoundation_peaks.bed
+atac_vocab: null   # optional: path to your rebuilt atac_vocab.json; null = rebuild from peaks_bed
+chr_vocab: null     # optional; null = specials + sorted(chr1-22,X,Y,M + 15 GRCh38-2020-A contigs)
+
+# checkpoint: either a local path, or pulled from Hugging Face
+checkpoint: ${MODEL_DIR}/epifoundation/epifoundation_hf/pretrain.pth
+hf_repo: UCSC-VLAA/EpiFoundation
+hf_filename: null       # set if the repo has more than one weight file
+hf_cache_dir: ${HF_CACHE}
+
+output_dir: ${OUTPUT_ROOT}/epifoundation
+seed: 0
+amp: true                       # bf16, as in their eval.py; flash-attn needs fp16/bf16
+max_tokens_per_batch: 120000    # lower if OOM on a100-40g
+map_chunk: 20000
+save_mapped_h5ad: false         # true = also write the cells x peaks h5ad (large for HDMA)
+
+datasets:
+  # Hang's matrices, already mapped to EpiFoundation's peak vocab -> no overlap mapping here
+  - name: mBDRC
+    input_path: ${DATA_ROOT}/mBDRC/processed/epifoundation_vocab/mBDRC-cell_by_cCRE.h5ad
+    peak_space: true
+  - name: HDMA
+    input_path: ${DATA_ROOT}/HDMA/processed/epifoundation_vocab/HDMA-cell_by_cCRE.h5ad
+    peak_space: true
+  # fallback: map from the cCRE matrices inside the script
+  # - name: mBDRC_selfmapped
+  #   input_path: ${DATA_ROOT}/mBDRC/processed/inhouse_encode4/mBDRC-cell_by_cCRE.h5ad

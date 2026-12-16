@@ -1,0 +1,20 @@
+# Smoke test (tier 1): linear probe on the dummy scBasset embeddings. Same keys as supervised_fine_tune_cell_type.yaml.
+eval_data_root: ${DUMMY_ROOT}/eval_data
+output_path: ${SMOKE_OUT}/scbasset/sft/plot_metrics.csv
+model: scbasset
+model_label: scBasset
+expected_num_features: 2000
+seed: 42
+num_epochs: 5
+batch_size: 256
+classifier_head_lr: 1.0e-3
+weight_decay: 0.0
+log_steps: 10
+datasets:
+  - name: hdma
+    input_path: ${DUMMY_ROOT}/datasets/hdma.h5ad
+    embedding_path: ${SMOKE_OUT}/scbasset/hdma/embeddings.npz
+    label_key: cell_type_L2
+  - name: mbdrc
+    input_path: ${DUMMY_ROOT}/datasets/mbdrc.h5ad
+    embedding_path: ${SMOKE_OUT}/scbasset/mbdrc/embeddings.npz

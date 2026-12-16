@@ -1,0 +1,25 @@
+model,model_label,dataset,metric,value
+pca,PCA + MLP,buenrostro,accuracy,0.8634969325153374
+pca,PCA + MLP,buenrostro,f1_macro,0.8516317941486743
+pca,PCA + MLP,kanemaru,accuracy,0.9771377800892819
+pca,PCA + MLP,kanemaru,f1_macro,0.8563615583586297
+pca,PCA + MLP,li2023b,accuracy,0.9495592819520585
+pca,PCA + MLP,li2023b,f1_macro,0.8377038000551542
+epiagent,EpiAgent,buenrostro,accuracy,0.848159509202454
+epiagent,EpiAgent,buenrostro,f1_macro,0.852135028074929
+epiagent,EpiAgent,kanemaru,accuracy,0.9316950548259871
+epiagent,EpiAgent,kanemaru,f1_macro,0.8727649415799906
+epiagent,EpiAgent,li2023b,accuracy,0.9333817048264
+epiagent,EpiAgent,li2023b,f1_macro,0.814778625191873
+pca,PCA + MLP,mbdrc,accuracy,0.8618140917490158
+pca,PCA + MLP,mbdrc,f1_macro,0.4681118631682526
+epiagent,EpiAgent,mbdrc,accuracy,0.7813127661283843
+epiagent,EpiAgent,mbdrc,f1_macro,0.6160116269378166
+scbasset,scBasset,hdma,accuracy,0.3647070707070707
+scbasset,scBasset,hdma,f1_macro,0.1769295124388741
+scbasset,scBasset,mbdrc,accuracy,0.8082268819795935
+scbasset,scBasset,mbdrc,f1_macro,0.4343286504913093
+epifoundation,EpiFoundation,hdma,accuracy,0.31244444444444447
+epifoundation,EpiFoundation,hdma,f1_macro,0.06686034946317734
+epifoundation,EpiFoundation,mbdrc,accuracy,0.5340242628745883
+epifoundation,EpiFoundation,mbdrc,f1_macro,0.15522580844041564
