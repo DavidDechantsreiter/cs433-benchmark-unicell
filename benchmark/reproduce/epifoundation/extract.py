@@ -227,14 +227,16 @@ def process_dataset(ds, cfg, atac_vocab, chr_vocab, model, device):
 
     peak_ids, chr_ids = column_tokens(names, atac_vocab, chr_vocab)
     emb = run_inference(model, Y, peak_ids, chr_ids, atac_vocab, chr_vocab, cfg, device)
-    emb_l2 = emb / np.maximum(np.linalg.norm(emb, axis=1, keepdims=True), 1e-12) # normalize to unit length
-
+    # The [CLS] state is saved as it is. It used to be scaled to unit length here, which no other model's
+    # embeddings get; the state comes out of a LayerNorm, so its norms are already near-constant (22.47-22.51 on
+    # our data). The scaling therefore left the scale-invariant scIB metrics unchanged, but shrank every feature
+    # ~22.5x for the linear probe, which has a fixed learning rate and no standardisation, and cost it accuracy
+    # and macro-F1 on both datasets.
     np.savez(
         os.path.join(out_dir, "embeddings.npz"),
-        embeddings=emb_l2.astype(np.float32),
+        embeddings=emb.astype(np.float32),
         obs_names=np.asarray(a.obs_names, dtype=str)
     )
-    np.save(os.path.join(out_dir, "embeddings_raw.npy"), emb)          # optional, unnormalised
     pd.DataFrame({"n_open_peaks": np.diff(Y.indptr)}, index=a.obs_names).to_csv(
         os.path.join(out_dir, "coverage.csv")
     )

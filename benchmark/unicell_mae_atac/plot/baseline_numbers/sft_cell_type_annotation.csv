@@ -19,7 +19,7 @@ scbasset,scBasset,hdma,accuracy,0.3647070707070707
 scbasset,scBasset,hdma,f1_macro,0.1769295124388741
 scbasset,scBasset,mbdrc,accuracy,0.8082268819795935
 scbasset,scBasset,mbdrc,f1_macro,0.4343286504913093
-epifoundation,EpiFoundation,hdma,accuracy,0.31244444444444447
-epifoundation,EpiFoundation,hdma,f1_macro,0.06686034946317734
-epifoundation,EpiFoundation,mbdrc,accuracy,0.5340242628745883
-epifoundation,EpiFoundation,mbdrc,f1_macro,0.15522580844041564
+epifoundation,EpiFoundation,hdma,accuracy,0.3556767676767677
+epifoundation,EpiFoundation,hdma,f1_macro,0.10037949677402216
+epifoundation,EpiFoundation,mbdrc,accuracy,0.5796577488551459
+epifoundation,EpiFoundation,mbdrc,f1_macro,0.23071695439128326
