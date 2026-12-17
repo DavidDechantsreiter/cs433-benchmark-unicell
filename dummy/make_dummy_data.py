@@ -189,7 +189,8 @@ def make_all(args):
 
 
 def fake_denoised(args):
-    """UniCell stand-in: noisy probabilities over the requested cells x peaks (calibration 'global')."""
+    """UniCell stand-in: noisy probabilities over the requested cells x peaks (calibration 'global'), in the
+    file format of denoise_unicell.py."""
     rng = np.random.default_rng(args.seed)
     cells = np.load(args.cells)["obs_names"].astype(str)
     peaks = (np.load(args.peaks, allow_pickle=False).astype(str) if args.peaks.endswith(".npy")
@@ -199,8 +200,14 @@ def fake_denoised(args):
     if gt is not None and list(gt["var_names"].astype(str)) == list(peaks):
         X = 0.6 * gt["X"].astype(np.float32) + 0.2                     # a little signal, so plots are not flat
     X = np.clip(X + rng.normal(0, 0.05, X.shape), 0.001, 0.999).astype(np.float32)
+    # like denoise_unicell.py, also store raw logits and both calibration constants (appendix Fig. A3), chosen so
+    # that the global calibration sigmoid(logits - ccre_offset - median(cell_constant)) gives back X
+    ccre_offset = rng.normal(0, 0.5, len(peaks)).astype(np.float32)
+    cell_constant = rng.normal(0, 0.5, len(cells)).astype(np.float32)
+    logits = (np.log(X / (1 - X)) + ccre_offset[None, :] + np.median(cell_constant)).astype(np.float32)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    np.savez(args.out, X=X, obs_names=cells, var_names=peaks, calibration=np.array("global"))
+    np.savez(args.out, X=X, logits=logits, ccre_offset=ccre_offset, cell_constant=cell_constant, obs_names=cells,
+             var_names=peaks, calibration=np.array("global"))
     print(f"[fake] {X.shape} -> {args.out}")
 
 

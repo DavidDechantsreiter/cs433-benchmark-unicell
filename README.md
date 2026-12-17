@@ -63,6 +63,7 @@ envs/                                environments (requirements, lock files, set
 smoke_test.sh                        tier-1 test
 Dockerfile                           tier-1 test in a container (CPU)
 runai/                               tier-2 steps as RunAI jobs on RCP (submit.sh, in_pod.sh)
+appendix_figures/                    the report's appendix figures (A1, A3) and tables (scIB, ASW per type)
 ```
 `*` `denoise_unicell.py` needs the UniCell model code and checkpoint: included as documentation, not runnable here.
 
@@ -106,6 +107,10 @@ to each job.
 | Fig. 4a | `$F/select_variable_peaks.py` (Buenrostro2018: `--var-reference <mBDRC h5ad> --label-key cell_type --n-clusters 10`; HDMA: `--label-key cell_type_L2`, other settings default) → `$F/denoise_scbasset.py --peaks-from ground_truth.npz` → `$F/denoise_knn.py --ks 10 50 200` → (`denoise_unicell.py`, tier 3) → `$F/plot_fig4a.py --zscore` → `$F/cluster_quality.py` → `$F/plot_dendrogram_purity.py` | heatmaps, `cluster_quality_summary.csv`, `dendrogram_purity.pdf` |
 | Fig. 4b | `$F/prepare_fig4b.py` → `$F/denoise_rna_scvi.py` → `$F/denoise_scbasset.py` → `$F/denoise_knn.py --smooth ground-truth regions` → `$F/plot_fig4b.py` (raw RNA, and `--rna rna_scvi.npz`) | `fig4b*.pdf`, `*_summary.csv` |
 | Fig. 4c | `benchmark/reproduce/peakvi/train.py --config benchmark/reproduce/peakvi/train.yaml` → `$F/denoise_scbasset.py --regions regions.npy` → `$F/prepare_fig4c.py --knn-graph knn_graph.npz` → `$F/plot_fig4c.py` | `fig4c_metrics.csv` (+ bootstrap CIs, `_paired.csv`, `_asw_per_type.csv`, `_table.csv`), `fig4c.pdf` |
+| App. Fig. A1 (cluster quality) | after Fig. 4a: `python appendix_figures/figA1_cluster_quality.py --buenrostro <Buenrostro2018 cluster_quality_summary.csv> --hdma <HDMA cluster_quality_summary.csv> --out-dir <dir>` | `figA1_cluster_quality.{pdf,png}`, `figA1_numbers_shown.csv` |
+| App. Fig. A3 (UniCell calibrations) | `python appendix_figures/figA3_calibration.py --ground-truth <Buenrostro2018 ground_truth.npz> --unicell <unicell_denoised.npz, global calibration> --out-dir <dir>` (the UniCell file is a tier-3 output) | `figA3_calibration.{pdf,png}` |
+| App. table, all scIB metrics | after the bar plots: `python appendix_figures/tab_scib_full.py --scib results/bars/zero_shot_combined.csv --out <dir>/tab_scib_full.tex` | LaTeX table |
+| App. table, ASW per cell type | after Fig. 4c: `python appendix_figures/tab_asw_per_type.py --asw-per-type <fig4c_metrics_asw_per_type.csv> --metrics <fig4c_metrics.csv> --out <dir>/tab_asw_per_type.tex` | LaTeX table |
 
 `smoke_test.sh` runs every one of these steps (except EpiFoundation and UniCell) with the full argument lists; read it
 as the worked example of each command. Each script's docstring lists its inputs, outputs and the report's settings.
@@ -119,7 +124,7 @@ Report settings worth knowing:
 - UniCell probabilities use the global calibration everywhere (4a, 4b, 4c).
 - Fig. 4c CIs: percentile bootstrap, 1,000 resamples of cells (genes for per-gene r).
 
-**Checked on the real data (2026-12-17):** every tier-2 step above was run from this repository. Metrics and plots recomputed from the shipped models and denoised matrices match the report: the Fig. 4a/4b/4c metric CSVs, the kNN matrices, the bar-plot tables, the linear probe (with the L2 split) and the re-extracted EpiFoundation mBDRC embeddings are identical, and scIB differs by < 1e-4 (kBET is stochastic). Training steps (scBasset, PeakVI, scVI, EpiFoundation) were started and checked through their first epoch. Two known sources of small differences: (1) scBasset denoising on a GPU reproduces up to float noise (r > 0.9999997); (2) on HDMA (150k cells), `select_variable_peaks.py` depends on the number of BLAS/OpenMP threads (about 98% of the 1,000 peaks agree), so use the shipped `ground_truth.npz` to reproduce the HDMA panel exactly.
+**Checked on the real data (2026-12-17):** every tier-2 step above was run from this repository. Metrics and plots recomputed from the shipped models and denoised matrices match the report: the Fig. 4a/4b/4c metric CSVs, the kNN matrices, the bar-plot tables, the linear probe (with the L2 split) and the re-extracted EpiFoundation mBDRC embeddings are identical, and scIB differs by < 1e-4 (kBET is stochastic). Training steps (scBasset, PeakVI, scVI, EpiFoundation) were started and checked through their first epoch. The appendix figures and tables, regenerated from the report's outputs with `appendix_figures/`, are identical to the report's (pixel-identical PNGs, identical LaTeX). Two known sources of small differences: (1) scBasset denoising on a GPU reproduces up to float noise (r > 0.9999997); (2) on HDMA (150k cells), `select_variable_peaks.py` depends on the number of BLAS/OpenMP threads (about 98% of the 1,000 peaks agree), so use the shipped `ground_truth.npz` to reproduce the HDMA panel exactly.
 
 ## Not runnable here (tier 3)
 

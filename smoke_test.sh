@@ -130,6 +130,17 @@ step bar_plots                 $PY $S/plot_bars.py --out-dir $O/bars \
                                    --scbasset-zero-shot $O/scbasset/zero_shot/plot_metrics.csv \
                                    --scbasset-sft $O/scbasset/sft/plot_metrics.csv
 
+# ---- appendix figures and tables (appendix_figures/) --------------------------------------------------------------------
+X=$O/appendix
+step appendix_figA1            $PY appendix_figures/figA1_cluster_quality.py --buenrostro $A/buenrostro/cluster_quality_summary.csv \
+                                   --hdma $A/hdma/cluster_quality_summary.csv --out-dir $X
+step appendix_figA3            $PY appendix_figures/figA3_calibration.py --ground-truth $A/buenrostro/ground_truth.npz \
+                                   --unicell $A/buenrostro/unicell_denoised.npz --out-dir $X
+step appendix_tab_asw          $PY appendix_figures/tab_asw_per_type.py --asw-per-type $C/fig4c_metrics_asw_per_type.csv \
+                                   --metrics $C/fig4c_metrics.csv --out $X/tab_asw_per_type.tex
+step appendix_tab_scib         $PY appendix_figures/tab_scib_full.py --scib $O/bars/zero_shot_combined.csv \
+                                   --out $X/tab_scib_full.tex
+
 # ---- EpiFoundation: needs an NVIDIA A100-class GPU, flash-attn and the public HF checkpoint ---------------------------
 skip epifoundation_extract "needs a GPU with flash-attn; see README, EpiFoundation"
 
