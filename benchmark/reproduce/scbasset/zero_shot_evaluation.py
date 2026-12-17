@@ -1,6 +1,7 @@
 import argparse
 import gc
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -67,7 +68,8 @@ def run(config):
             # scib batch metrics need >= 2 batches
             print(f"[skip] {name}: no batch_key, the integration metrics need batches", flush=True)
             continue
-        embedding_path = Path(dataset.get("embedding_path") or Path(config["output_path"]) / name / "embeddings.npz")
+        # the shared config loader expands only input_path and top-level *_path keys, so expand ${...} here
+        embedding_path = Path(os.path.expandvars(dataset.get("embedding_path") or str(Path(config["output_path"]) / name / "embeddings.npz")))
         print(f"[load] {model_label} dataset={name} embeddings={embedding_path}", flush=True)
         cell_ids, labels, batches = load_labels(dataset)
         embeddings = load_embeddings(embedding_path, cell_ids, name)
