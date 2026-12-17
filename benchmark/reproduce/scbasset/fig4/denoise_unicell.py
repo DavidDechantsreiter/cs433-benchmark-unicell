@@ -101,7 +101,12 @@ def _load_model(checkpoint_path, device):
     if not borzoi_path or not Path(borzoi_path).expanduser().is_file():
         from omegaconf import OmegaConf
 
-        fallback_config_path = PROJECT_ROOT / "configs" / "unicell_mae_atac.yaml"
+        # configs/ lives next to the UniCell checkout that provides the `models` package (on PYTHONPATH),
+        # which is not this repository; fall back to this repository's root for the in-repo layout
+        import models
+        candidates = [Path(models.__file__).resolve().parents[1] / "configs" / "unicell_mae_atac.yaml",
+                      PROJECT_ROOT / "configs" / "unicell_mae_atac.yaml"]
+        fallback_config_path = next((c for c in candidates if c.is_file()), candidates[0])
         fallback_config = OmegaConf.load(fallback_config_path)
         fallback_path = fallback_config.model.get("borzoi_embedding_path")
         if not fallback_path:
