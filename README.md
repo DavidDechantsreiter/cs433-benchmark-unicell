@@ -13,14 +13,26 @@ organised by what a reader can actually execute:
 
 | tier | what | how |
 |---|---|---|
-| **1. runs on dummy data** | every pipeline step: scBasset training, zero-shot scIB, linear probe, PeakVI, scVI RNA, variable peaks, scBasset / PeakVI / kNN denoising, Fig. 4a/4b/4c metrics and plots, benchmark bar plots | `bash smoke_test.sh` (CPU, ~10 min) |
-| **2. real configs** | the exact configs and commands used for the report, with paths as variables | run order below; needs the data |
+| **1. runs on dummy data** | every pipeline step: scBasset training, zero-shot scIB, linear probe, PeakVI, scVI RNA, variable peaks, scBasset / PeakVI / kNN denoising, Fig. 4a/4b/4c metrics and plots, benchmark bar plots | Docker image or `bash smoke_test.sh` (CPU, ~10 min) |
+| **2. real configs** | the exact configs and commands used for the report, with paths as variables | run order below; needs the data (on RCP: `runai/submit.sh`) |
 | **3. documented only** | UniCell inference, the lab's ENCODE4 cCRE mapping, raw data on RCP | described below |
 
 Tier 1 shows that the code runs end to end (imports, configs, file formats, outputs). Its numbers are meaningless:
 the dummy data are random, models train for 2 epochs, and a random "UniCell" stand-in fills UniCell's place.
 
 ## Quick start (tier 1)
+
+No GPU, data or cluster access needed. Either route runs the same smoke test.
+
+**With Docker** (any OS, x86_64 or ARM; nothing else to install):
+
+```bash
+docker build -t cs433-repro .                                       # a few minutes, CPU packages only
+docker run --rm -v "$PWD/smoke_out:/repo/smoke_out" cs433-repro     # runs smoke_test.sh, keeps logs and figures in smoke_out/
+```
+
+**Without Docker** (Linux or macOS with bash, and [uv](https://docs.astral.sh/uv/) or Python 3.12; uv fetches
+Python 3.12 itself: `curl -LsSf https://astral.sh/uv/install.sh | sh` or `pip install uv`):
 
 ```bash
 bash envs/setup_env.sh                       # python 3.12 venv in .venv/, CPU torch (see envs/README.md)
@@ -49,6 +61,8 @@ configs/paths.env.example            path variables for the real runs
 dummy/make_dummy_data.py             dummy inputs + the UniCell stand-in
 envs/                                environments (requirements, lock files, setup script)
 smoke_test.sh                        tier-1 test
+Dockerfile                           tier-1 test in a container (CPU)
+runai/                               tier-2 steps as RunAI jobs on RCP (submit.sh, in_pod.sh)
 ```
 `*` `denoise_unicell.py` needs the UniCell model code and checkpoint: included as documentation, not runnable here.
 
@@ -57,6 +71,29 @@ smoke_test.sh                        tier-1 test
 Set the paths first: `cp configs/paths.env.example configs/paths.env`, edit, then
 `set -a; source configs/paths.env; set +a`. `S=benchmark/reproduce/scbasset`, `F=$S/fig4`, `O=$OUTPUT_ROOT`.
 GPU steps (an A100 was used): scBasset and PeakVI training, scBasset / UniCell denoising, EpiFoundation.
+
+**On RCP (RunAI).** Clone this repository *inside the lab's UniCell checkout* (default
+`/mlbio_scratch/dechants/UniCell/cs433-benchmark-repro`): the environments the report was run with are already
+there (`.venv-baselines`, `.venv-epifoundation`, `.venv-unicell`), so nothing is installed again, and the UniCell step
+(tier 3) finds `models/` next to it. Each step then runs as a RunAI job in the lab image
+(`registry.rcp.epfl.ch/mlbio-dechants/base:v1`) with the `mlbio-scratch` volume mounted: `runai/submit.sh` submits
+one (defaults: 1 GPU, 8 CPUs, 128 GB, `.venv-baselines`; override with `GPUS=`, `CPUS=`, `MEMORY=`, `VENV=`,
+`UNICELL_DIR=`, see the script's header). Inside the pod, `runai/in_pod.sh` loads `configs/paths.env`, caps all
+thread pools at the CPU count, activates the venv and keeps a copy of the output in `$OUTPUT_ROOT/logs/<job>.log`.
+1. **Once:** from an interactive pod,
+   `cd /mlbio_scratch/dechants/UniCell && git clone <this repo> cs433-benchmark-repro && echo cs433-benchmark-repro/ >> .git/info/exclude`
+   (the last part keeps the clone out of UniCell's `git status`), then create `configs/paths.env` (above).
+2. **Then, for each step in the table below:** submit it as its own job, e.g.
+   `runai/submit.sh repro-scib python benchmark/reproduce/scbasset/zero_shot_evaluation.py --config benchmark/reproduce/scbasset/zero_shot_eval.yaml`.
+   Commands that use `$OUTPUT_ROOT` or other `paths.env` variables go in single quotes after `bash -c`, so that the
+   pod expands them. `GPUS=0` for the CPU-only steps (metrics, plots, kNN). EpiFoundation extraction:
+   `VENV=/mlbio_scratch/dechants/UniCell/.venv-epifoundation` (its Python 3.8 lives in `/home/dechants/.local/share/uv`,
+   so keep the default home-volume mount).
+   Follow with `runai logs -f <job>`; remove with `runai delete job <job>`.
+
+Without a UniCell checkout (clone anywhere on the volume instead, and pass `REPO_DIR=<path>`), build a venv there
+once, `GPUS=0 runai/submit.sh repro-env env TORCH=cu130 VENV=<path> bash envs/setup_env.sh`, and pass `VENV=<path>`
+to each job.
 
 | report item | commands (in order) | main outputs |
 |---|---|---|
