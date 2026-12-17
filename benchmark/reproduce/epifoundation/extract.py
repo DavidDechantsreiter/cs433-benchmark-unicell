@@ -205,10 +205,9 @@ def run_inference(model, Y, peak_ids, chr_ids, atac_vocab, chr_vocab, cfg, devic
         out[idx] = emb.float().cpu().numpy()
         i += len(idx)
         done += len(idx)
-
-    if done // 10000 != (done - len(idx)) // 10000 or i >= len(order):
-        el = time.time() - t0
-        log.info("  %d/%d cells, %.1f cells/s", done, len(order), done / max(el, 1e-6))
+        if done // 10000 != (done - len(idx)) // 10000 or i >= len(order):     # every 10k cells, and at the end
+            el = time.time() - t0
+            log.info("  %d/%d cells, %.1f cells/s", done, len(order), done / max(el, 1e-6))
     return out
 
 
