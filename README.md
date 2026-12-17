@@ -90,8 +90,9 @@ one (defaults: 1 GPU, 8 CPUs, 128 GB, `.venv-baselines`; override with `GPUS=`, 
 `UNICELL_DIR=`, see the script's header). Inside the pod, `runai/in_pod.sh` loads `configs/paths.env`, caps all
 thread pools at the CPU count, activates the venv and keeps a copy of the output in `$OUTPUT_ROOT/logs/<job>.log`.
 1. **Once:** from an interactive pod,
-   `cd /mlbio_scratch/dechants/UniCell && git clone <this repo> cs433-benchmark-repro && echo cs433-benchmark-repro/ >> .git/info/exclude`
-   (the last part keeps the clone out of UniCell's `git status`), then create `configs/paths.env` (above).
+   `cd <your UniCell checkout> && git clone <this repo> cs433-benchmark-repro && echo cs433-benchmark-repro/ >> .git/info/exclude`
+   (the last part keeps the clone out of UniCell's `git status`), then create `configs/paths.env` (above), with
+   `OUTPUT_ROOT` set to a folder of your own.
 2. **Then, for each step in the table below:** submit it as its own job, e.g.
    `runai/submit.sh repro-scib python benchmark/reproduce/scbasset/zero_shot_evaluation.py --config benchmark/reproduce/scbasset/zero_shot_eval.yaml`.
    Commands that use `$OUTPUT_ROOT` or other `paths.env` variables go in single quotes after `bash -c`, so that the
