@@ -1,0 +1,8 @@
+.git
+.venv*
+.uv
+dummy_data
+smoke_out
+configs/paths.env
+**/__pycache__
+**/*.pyc

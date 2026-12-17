@@ -6,6 +6,7 @@ produced with (`*.lock.txt` = `uv pip freeze` of those environments).
 | environment | python | used for | file |
 |---|---|---|---|
 | baselines | 3.12 | scBasset, PeakVI, scVI RNA, scIB (scib-metrics), linear probe, kNN, all Fig. 4 scripts, plots, smoke test | `requirements-baselines.txt` (lock: `baselines.lock.txt`) |
+| baselines, CPU | 3.12 | the same without the CUDA-only RAPIDS packages (unused by the code): smoke test, Docker image | `requirements-cpu.txt` |
 | epifoundation | 3.8 | EpiFoundation embedding extraction only (NVIDIA GPU + flash-attn) | `requirements-epifoundation.txt` (lock: `epifoundation.lock.txt`) |
 
 UniCell inference ran in the lab's own environment (UniCell repository, not included; see the main README, tier 3).
@@ -18,6 +19,7 @@ TORCH=cu130 bash envs/setup_env.sh      # or the CUDA 13.0 build used for the re
 PYTHON=.venv/bin/python bash smoke_test.sh
 ```
 
+With the CPU build (default), `setup_env.sh` installs `requirements-cpu.txt`; with a CUDA build, `requirements-baselines.txt`.
 `setup_env.sh` uses [uv](https://docs.astral.sh/uv/) when it is installed and falls back to `python3.12 -m venv` +
 pip. Manually:
 
