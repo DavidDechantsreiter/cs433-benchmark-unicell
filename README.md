@@ -88,6 +88,10 @@ Report settings worth knowing:
   pretrained checkpoint, both private to the lab. Its outputs (`unicell_denoised*.npz`: cells × cCREs probabilities,
   global calibration = sigmoid(logits − cCRE offset − median cell constant)) were used as results. UniCell's scIB and
   linear-probe numbers come from the lab's evaluation runs (`baseline_numbers/*_with_unicell.csv`).
+  All reported UniCell results use the `frag1000_tss4_frip0.2_friv0.4_ns4` checkpoint at step 400k, which
+  `fig4/denoise_unicell.py` names explicitly. Note that `plot_zero_shot_integration.py` still defaults
+  `--eval-cache-dir` to a lab-internal cache built from an earlier checkpoint (frag500, step 20k); pass
+  `--eval-cache-dir` explicitly rather than relying on that default.
 - **ENCODE4 mapping:** all datasets were mapped by the lab onto one vocabulary of 2,348,854 ENCODE4 cCREs (fragments
   → cell × cCRE matrices). The configs read these h5ads; the mapping pipeline is not included.
 - **Data:** PBMC10k multiome (10x Genomics), Buenrostro 2018 (bone marrow), HDMA (human development multiome atlas),
