@@ -31,7 +31,7 @@ datasets:
   #   batch_key: "Batch (HSC)"
   - name: hdma
     input_path: "${DATA_ROOT}/HDMA/processed/inhouse_encode4/HDMA-cell_by_cCRE.h5ad"
-    label_key: cell_type
+    label_key: cell_type_L2   # "<organ> <type>", scored per organ (the h5ad has no plain cell_type column)
     batch_key: "Batch (HSC)"
     max_resolution: 20.0
     resolution_steps: 128
