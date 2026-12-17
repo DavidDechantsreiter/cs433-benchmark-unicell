@@ -4,3 +4,4 @@ smoke_out/
 __pycache__/
 *.pyc
 configs/paths.env
+.uv/
