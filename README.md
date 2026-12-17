@@ -20,6 +20,13 @@ organised by what a reader can actually execute:
 Tier 1 shows that the code runs end to end (imports, configs, file formats, outputs). Its numbers are meaningless:
 the dummy data are random, models train for 2 epochs, and a random "UniCell" stand-in fills UniCell's place.
 
+**To reproduce the reported numbers, contact us for RCP access rather than rebuilding the data.** The datasets are
+public (see "Data" below), but the inputs every config reads are the lab's preprocessed versions: fragments mapped
+onto one vocabulary of 2,348,854 ENCODE4 cCREs, re-counted onto EpiFoundation's own peaks for that model, and HDMA
+subsampled to 150,000 cells. That pipeline is not in this repository, and matrices built another way will not match
+the report. On the lab's RCP cluster the preprocessed data, the environments and the UniCell checkpoint are already
+in place, so tier 2 runs as is (see "On RCP (RunAI)" below). Contact details are in the report.
+
 ## Quick start (tier 1)
 
 No GPU, data or cluster access needed. Either route runs the same smoke test.
@@ -39,7 +46,7 @@ bash envs/setup_env.sh                       # python 3.12 venv in .venv/, CPU t
 PYTHON=.venv/bin/python bash smoke_test.sh   # makes dummy_data/, writes smoke_out/
 ```
 
-Expected output: one line per step with `OK`, `FAIL` or `SKIP`, then a summary, e.g. `29 OK, 0 FAIL`.
+Expected output: one line per step with `OK`, `FAIL` or `SKIP`, then a summary, e.g. `33 OK, 0 FAIL`.
 EpiFoundation is `SKIP` (needs a GPU with flash-attn). Logs: `smoke_out/logs/<step>.log`. Figures:
 `smoke_out/fig4/{a,b,c}/`, `smoke_out/bars/`.
 
@@ -139,8 +146,14 @@ Report settings worth knowing:
   With a UniCell checkout (inside the lab): `PYTHONPATH=<UniCell checkout> <unicell env>/bin/python $F/denoise_unicell.py --input <h5ad> --ground-truth ground_truth.npz --calibration global --ccre-frequency-path <ccre_document_frequency.npy> --out ...` (Buenrostro2018 also needs `--var-reference <mBDRC h5ad>`); this reproduced the reported Buenrostro Fig. 4a matrix to 2e-6.
 - **ENCODE4 mapping:** all datasets were mapped by the lab onto one vocabulary of 2,348,854 ENCODE4 cCREs (fragments
   → cell × cCRE matrices). The configs read these h5ads; the mapping pipeline is not included.
-- **Data:** PBMC10k multiome (10x Genomics), Buenrostro 2018 (bone marrow), HDMA (human development multiome atlas),
-  mBDRC, all on the lab's RCP storage. Public sources: 10x Genomics datasets page; the original publications.
+- **Data:** all on the lab's RCP storage, preprocessed as described above (ask us for access rather than rebuilding
+  them). Original sources:
+  - PBMC10k multiome: 10x Genomics public datasets.
+  - Buenrostro2018 (human hematopoiesis, scATAC-seq): Buenrostro et al., *Cell* 173, 1535–1548 (2018),
+    doi:10.1016/j.cell.2018.03.074.
+  - HDMA (Human Development Multiomic Atlas, 817,740 fetal cells, 12 organs): Liu et al., *Nature* 653, 1240–1253
+    (2026), doi:10.1038/s41586-026-10326-9.
+  - mBDRC (human renal cortex, 10x multiome): Acera-Mateos et al., bioRxiv (2025), doi:10.1101/2025.03.06.637075.
 
 ## Attribution
 
