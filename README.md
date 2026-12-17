@@ -62,11 +62,11 @@ GPU steps (an A100 was used): scBasset and PeakVI training, scBasset / UniCell d
 |---|---|---|
 | scBasset models (all datasets) | `python $S/zero_shot_extraction.py --config $S/zero_shot_eval.yaml` | `$O/scbasset/srs/<dataset>/`: `model/`, `embeddings.npz`, `regions.{npy,csv}`, training history |
 | zero-shot scIB, scBasset | `python $S/zero_shot_evaluation.py --config $S/zero_shot_eval.yaml` | `$O/scbasset/srs/zero_shot/{plot,unit}_metrics.csv` |
-| zero-shot scIB, PeakVI | `python benchmark/reproduce/peakvi/zero_shot_integration.py --config benchmark/reproduce/peakvi/zero_shot_eval_rcp.yaml` | `$O/peakvi/plot_metrics.csv` |
+| zero-shot scIB, PeakVI | `python benchmark/reproduce/peakvi/zero_shot_integration.py --config benchmark/reproduce/peakvi/zero_shot_eval_rcp.yaml` (trains PeakVI on HDMA and mBDRC, then scores it; GPU) | `$O/peakvi/plot_metrics.csv`. The report's PeakVI scIB rows are the lab's run, shipped in `baseline_numbers/` |
 | zero-shot scIB, EpiFoundation | `extract.py --config .../extract_embeddings.yaml` (epifoundation env), then `$S/zero_shot_evaluation.py --config benchmark/reproduce/epifoundation/zero_shot_eval.yaml` | embeddings, `plot_metrics.csv` |
 | cell-type annotation (linear probe) | `python $S/supervised_fine_tune_cell_type.py --config $S/supervised_fine_tune_cell_type.yaml` (EpiFoundation: its own yaml) | `$O/scbasset/sft/plot_metrics.csv` |
 | benchmark bar plots | `python $S/plot_bars.py --out-dir results/bars` | `zero_shot_scib_*.{pdf,png}`, `sft_cell_type.{pdf,png}` |
-| Fig. 4a | `$F/select_variable_peaks.py` → `$F/denoise_scbasset.py --peaks-from ground_truth.npz` → `$F/denoise_knn.py --ks 10 50 200` → (`denoise_unicell.py`, tier 3) → `$F/plot_fig4a.py --zscore` → `$F/cluster_quality.py` → `$F/plot_dendrogram_purity.py` | heatmaps, `cluster_quality_summary.csv`, `dendrogram_purity.pdf` |
+| Fig. 4a | `$F/select_variable_peaks.py` (Buenrostro2018: `--var-reference <mBDRC h5ad> --label-key cell_type --n-clusters 10`; HDMA: `--label-key cell_type_L2`, other settings default) → `$F/denoise_scbasset.py --peaks-from ground_truth.npz` → `$F/denoise_knn.py --ks 10 50 200` → (`denoise_unicell.py`, tier 3) → `$F/plot_fig4a.py --zscore` → `$F/cluster_quality.py` → `$F/plot_dendrogram_purity.py` | heatmaps, `cluster_quality_summary.csv`, `dendrogram_purity.pdf` |
 | Fig. 4b | `$F/prepare_fig4b.py` → `$F/denoise_rna_scvi.py` → `$F/denoise_scbasset.py` → `$F/denoise_knn.py --smooth ground-truth regions` → `$F/plot_fig4b.py` (raw RNA, and `--rna rna_scvi.npz`) | `fig4b*.pdf`, `*_summary.csv` |
 | Fig. 4c | `benchmark/reproduce/peakvi/train.py --config benchmark/reproduce/peakvi/train.yaml` → `$F/denoise_scbasset.py --regions regions.npy` → `$F/prepare_fig4c.py --knn-graph knn_graph.npz` → `$F/plot_fig4c.py` | `fig4c_metrics.csv` (+ bootstrap CIs, `_paired.csv`, `_asw_per_type.csv`, `_table.csv`), `fig4c.pdf` |
 
@@ -82,6 +82,8 @@ Report settings worth knowing:
 - UniCell probabilities use the global calibration everywhere (4a, 4b, 4c).
 - Fig. 4c CIs: percentile bootstrap, 1,000 resamples of cells (genes for per-gene r).
 
+**Checked on the real data (2026-12-17):** every tier-2 step above was run from this repository. Metrics and plots recomputed from the shipped models and denoised matrices match the report: the Fig. 4a/4b/4c metric CSVs, the kNN matrices, the bar-plot tables, the linear probe (with the L2 split) and the re-extracted EpiFoundation mBDRC embeddings are identical, and scIB differs by < 1e-4 (kBET is stochastic). Training steps (scBasset, PeakVI, scVI, EpiFoundation) were started and checked through their first epoch. Two known sources of small differences: (1) scBasset denoising on a GPU reproduces up to float noise (r > 0.9999997); (2) on HDMA (150k cells), `select_variable_peaks.py` depends on the number of BLAS/OpenMP threads (about 98% of the 1,000 peaks agree), so use the shipped `ground_truth.npz` to reproduce the HDMA panel exactly.
+
 ## Not runnable here (tier 3)
 
 - **UniCell inference** (`fig4/denoise_unicell.py`): needs the UniCell model code (`models/unicell_mae_atac/`) and the
@@ -92,6 +94,7 @@ Report settings worth knowing:
   `fig4/denoise_unicell.py` names explicitly. Note that `plot_zero_shot_integration.py` still defaults
   `--eval-cache-dir` to a lab-internal cache built from an earlier checkpoint (frag500, step 20k); pass
   `--eval-cache-dir` explicitly rather than relying on that default.
+  With a UniCell checkout (inside the lab): `PYTHONPATH=<UniCell checkout> <unicell env>/bin/python $F/denoise_unicell.py --input <h5ad> --ground-truth ground_truth.npz --calibration global --ccre-frequency-path <ccre_document_frequency.npy> --out ...` (Buenrostro2018 also needs `--var-reference <mBDRC h5ad>`); this reproduced the reported Buenrostro Fig. 4a matrix to 2e-6.
 - **ENCODE4 mapping:** all datasets were mapped by the lab onto one vocabulary of 2,348,854 ENCODE4 cCREs (fragments
   → cell × cCRE matrices). The configs read these h5ads; the mapping pipeline is not included.
 - **Data:** PBMC10k multiome (10x Genomics), Buenrostro 2018 (bone marrow), HDMA (human development multiome atlas),
