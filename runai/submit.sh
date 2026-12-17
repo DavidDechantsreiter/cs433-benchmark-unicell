@@ -11,7 +11,7 @@
 #                                  --config benchmark/reproduce/scbasset/zero_shot_eval.yaml
 #   runai/submit.sh repro-4a   bash -c 'python benchmark/reproduce/scbasset/fig4/plot_fig4a.py --zscore ... $OUTPUT_ROOT/...'
 #   VENV=/mlbio_scratch/dechants/UniCell/.venv-unicell runai/submit.sh repro-unicell \
-#       bash -c 'PYTHONPATH=$UNICELL_DIR python benchmark/reproduce/scbasset/fig4/denoise_unicell.py ...'   # tier 3
+#       bash -c 'PYTHONPATH=$UNICELL_DIR python benchmark/reproduce/scbasset/fig4/denoise_unicell.py ...'   # UniCell inference
 #
 # Variables like $OUTPUT_ROOT would be expanded on THIS machine; to expand them in the pod (from paths.env), put the
 # command in single quotes after bash -c, as in the last example.
