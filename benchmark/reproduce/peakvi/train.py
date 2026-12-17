@@ -133,12 +133,17 @@ def write_meta(out, args=None, **fields):
     import subprocess
     import time
 
-    def git(*cmd):
-        return subprocess.run(["git", *cmd], cwd=Path(__file__).resolve().parent, capture_output=True,
-                              text=True).stdout.strip()
+    def git(*cmd):      # None where git is not installed (e.g. the Docker image), so the output is still written
+        try:
+            return subprocess.run(["git", *cmd], cwd=Path(__file__).resolve().parent, capture_output=True,
+                                  text=True).stdout.strip()
+        except OSError:
+            return None
+
+    status = git("status", "--porcelain")
 
     meta = {"argv": sys.argv, "args": vars(args) if args is not None else None, **fields,
-            "git_commit": git("rev-parse", "HEAD"), "git_uncommitted_changes": bool(git("status", "--porcelain")),
+            "git_commit": git("rev-parse", "HEAD"), "git_uncommitted_changes": None if status is None else bool(status),
             "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
     path = Path(out).with_suffix(".meta.json")
     path.write_text(json.dumps(meta, indent=2, default=str) + "\n")
